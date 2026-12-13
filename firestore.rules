@@ -1,0 +1,229 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'theme', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'theme', 'soundEnabled', 'soundVolume', 'timezone', 'language', 'notificationsEnabled', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid
+        && data.email is string && data.email.size() <= 180
+        && data.theme in ['dark', 'light']
+        && (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 120))
+        && (!('soundEnabled' in data) || data.soundEnabled is bool)
+        && (!('soundVolume' in data) || (data.soundVolume is number && data.soundVolume >= 0 && data.soundVolume <= 1))
+        && (!('timezone' in data) || (data.timezone is string && data.timezone.size() <= 64))
+        && (!('language' in data) || (data.language is string && data.language.size() <= 16))
+        && (!('notificationsEnabled' in data) || data.notificationsEnabled is bool)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkflow(data) {
+      return data.keys().hasAll(['ownerId', 'name', 'status', 'version', 'nodes', 'edges', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'description', 'status', 'version', 'nodes', 'edges', 'variables', 'runCount', 'lastRunStatus', 'lastRunAt', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && (!('description' in data) || (data.description is string && data.description.size() <= 500))
+        && data.status in ['draft', 'active', 'paused']
+        && data.version is number && data.version >= 1 && data.version <= 10000
+        && data.nodes is list && data.nodes.size() <= 60
+        && data.edges is list && data.edges.size() <= 120
+        && (!('variables' in data) || data.variables is map)
+        && (!('runCount' in data) || (data.runCount is number && data.runCount >= 0))
+        && (!('lastRunStatus' in data) || data.lastRunStatus in ['none', 'success', 'failed'])
+        && (!('lastRunAt' in data) || (data.lastRunAt is string && data.lastRunAt.size() <= 64))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidExecution(data) {
+      return data.keys().hasAll(['ownerId', 'workflowId', 'workflowName', 'triggerType', 'status', 'durationMs', 'logs', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'workflowId', 'workflowName', 'triggerType', 'status', 'durationMs', 'logs', 'errorMessage', 'createdAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && data.workflowId is string && data.workflowId.size() <= 128
+        && data.workflowName is string && data.workflowName.size() <= 120
+        && data.triggerType is string && data.triggerType.size() <= 64
+        && data.status in ['success', 'failed']
+        && data.durationMs is number && data.durationMs >= 0
+        && data.logs is list && data.logs.size() <= 60
+        && (!('errorMessage' in data) || (data.errorMessage is string && data.errorMessage.size() <= 1000))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidWebhook(data) {
+      return data.keys().hasAll(['ownerId', 'name', 'workflowId', 'active', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'workflowId', 'workflowName', 'active', 'hitCount', 'hasSecret', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.workflowId is string && data.workflowId.size() <= 128
+        && (!('workflowName' in data) || (data.workflowName is string && data.workflowName.size() <= 120))
+        && data.active is bool
+        && (!('hitCount' in data) || (data.hitCount is number && data.hitCount >= 0))
+        && (!('hasSecret' in data) || data.hasSecret is bool)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidApiRequest(data) {
+      return data.keys().hasAll(['ownerId', 'name', 'method', 'url', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'method', 'url', 'headers', 'params', 'body', 'authType', 'lastStatus', 'lastDurationMs', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.method in ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']
+        && data.url is string && data.url.size() <= 1000
+        && (!('headers' in data) || (data.headers is list && data.headers.size() <= 30))
+        && (!('params' in data) || (data.params is list && data.params.size() <= 30))
+        && (!('body' in data) || (data.body is string && data.body.size() <= 20000))
+        && (!('authType' in data) || data.authType in ['none', 'bearer', 'api_key', 'basic'])
+        && (!('lastStatus' in data) || data.lastStatus is number)
+        && (!('lastDurationMs' in data) || data.lastDurationMs is number)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSchedule(data) {
+      return data.keys().hasAll(['ownerId', 'workflowId', 'workflowName', 'cadence', 'timezone', 'active', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'workflowId', 'workflowName', 'cadence', 'intervalMinutes', 'timeOfDay', 'timezone', 'active', 'nextRunAt', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && data.workflowId is string && data.workflowId.size() <= 128
+        && data.workflowName is string && data.workflowName.size() <= 120
+        && data.cadence in ['once', 'daily', 'weekly', 'monthly', 'interval']
+        && (!('intervalMinutes' in data) || (data.intervalMinutes is number && data.intervalMinutes >= 1 && data.intervalMinutes <= 43200))
+        && (!('timeOfDay' in data) || (data.timeOfDay is string && data.timeOfDay.size() <= 16))
+        && data.timezone is string && data.timezone.size() <= 64
+        && data.active is bool
+        && (!('nextRunAt' in data) || (data.nextRunAt is string && data.nextRunAt.size() <= 64))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['ownerId', 'action', 'resourceType', 'summary', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'action', 'resourceType', 'summary', 'createdAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && data.action is string && data.action.size() <= 80
+        && data.resourceType is string && data.resourceType.size() <= 64
+        && data.summary is string && data.summary.size() <= 300
+        && data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow create: if isSignedIn() && isValidId(userId) && request.auth.uid == userId
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn() && isValidId(userId) && request.auth.uid == userId
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'theme', 'soundEnabled', 'soundVolume', 'timezone', 'language', 'notificationsEnabled', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /workflows/{workflowId} {
+      allow get: if isSignedIn() && isValidId(workflowId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(workflowId)
+        && isValidWorkflow(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn() && isValidId(workflowId) && existing().ownerId == request.auth.uid
+        && isValidWorkflow(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'status', 'version', 'nodes', 'edges', 'variables', 'runCount', 'lastRunStatus', 'lastRunAt', 'updatedAt']);
+      allow delete: if isSignedIn() && isValidId(workflowId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /executions/{executionId} {
+      allow get: if isSignedIn() && isValidId(executionId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(executionId)
+        && isValidExecution(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(executionId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /webhooks/{webhookId} {
+      allow get: if isSignedIn() && isValidId(webhookId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(webhookId)
+        && isValidWebhook(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn() && isValidId(webhookId) && existing().ownerId == request.auth.uid
+        && isValidWebhook(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'workflowId', 'workflowName', 'active', 'hitCount', 'hasSecret', 'updatedAt']);
+      allow delete: if isSignedIn() && isValidId(webhookId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /apiRequests/{requestId} {
+      allow get: if isSignedIn() && isValidId(requestId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(requestId)
+        && isValidApiRequest(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn() && isValidId(requestId) && existing().ownerId == request.auth.uid
+        && isValidApiRequest(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'method', 'url', 'headers', 'params', 'body', 'authType', 'lastStatus', 'lastDurationMs', 'updatedAt']);
+      allow delete: if isSignedIn() && isValidId(requestId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /schedules/{scheduleId} {
+      allow get: if isSignedIn() && isValidId(scheduleId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(scheduleId)
+        && isValidSchedule(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn() && isValidId(scheduleId) && existing().ownerId == request.auth.uid
+        && isValidSchedule(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['workflowId', 'workflowName', 'cadence', 'intervalMinutes', 'timeOfDay', 'timezone', 'active', 'nextRunAt', 'updatedAt']);
+      allow delete: if isSignedIn() && isValidId(scheduleId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /auditLogs/{logId} {
+      allow get: if isSignedIn() && isValidId(logId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isSignedIn() && isValidId(logId)
+        && isValidAuditLog(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}

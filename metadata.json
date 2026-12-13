@@ -1,0 +1,6 @@
+{
+  "name": "FLOWX AUTOMATE",
+  "description": "All-in-One Visual Automation Builder, AI Workflow Engine, Social Media Publisher, API Manager & Scheduler — Automate Everything. Work Smarter.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

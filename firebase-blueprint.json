@@ -1,0 +1,160 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User profile and workspace settings for FLOWX AUTOMATE",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 180 },
+        "theme": { "type": "string", "enum": ["dark", "light"] },
+        "soundEnabled": { "type": "boolean" },
+        "soundVolume": { "type": "number" },
+        "timezone": { "type": "string", "maxLength": 64 },
+        "language": { "type": "string", "maxLength": 16 },
+        "notificationsEnabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "theme", "createdAt", "updatedAt"]
+    },
+    "Workflow": {
+      "title": "Workflow",
+      "description": "Visual automation workflow graph, variables, and version metadata",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["draft", "active", "paused"] },
+        "version": { "type": "number" },
+        "nodes": { "type": "array" },
+        "edges": { "type": "array" },
+        "variables": { "type": "object" },
+        "runCount": { "type": "number" },
+        "lastRunStatus": { "type": "string", "enum": ["none", "success", "failed"] },
+        "lastRunAt": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "status", "version", "nodes", "edges", "createdAt", "updatedAt"]
+    },
+    "ExecutionLog": {
+      "title": "ExecutionLog",
+      "description": "Recorded workflow execution run and per-node step logs",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "workflowId": { "type": "string", "maxLength": 128 },
+        "workflowName": { "type": "string", "maxLength": 120 },
+        "triggerType": { "type": "string", "maxLength": 64 },
+        "status": { "type": "string", "enum": ["success", "failed"] },
+        "durationMs": { "type": "number" },
+        "logs": { "type": "array" },
+        "errorMessage": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "workflowId", "workflowName", "triggerType", "status", "durationMs", "logs", "createdAt"]
+    },
+    "WebhookEndpoint": {
+      "title": "WebhookEndpoint",
+      "description": "User webhook endpoint metadata linked to a workflow",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "workflowId": { "type": "string", "maxLength": 128 },
+        "workflowName": { "type": "string", "maxLength": 120 },
+        "active": { "type": "boolean" },
+        "hitCount": { "type": "number" },
+        "hasSecret": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "workflowId", "active", "createdAt", "updatedAt"]
+    },
+    "ApiRequestPreset": {
+      "title": "ApiRequestPreset",
+      "description": "Saved API Manager endpoint configuration",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "method": { "type": "string", "enum": ["GET", "POST", "PUT", "PATCH", "DELETE"] },
+        "url": { "type": "string", "maxLength": 1000 },
+        "headers": { "type": "array" },
+        "params": { "type": "array" },
+        "body": { "type": "string", "maxLength": 20000 },
+        "authType": { "type": "string", "enum": ["none", "bearer", "api_key", "basic"] },
+        "lastStatus": { "type": "number" },
+        "lastDurationMs": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "method", "url", "createdAt", "updatedAt"]
+    },
+    "ScheduleRecord": {
+      "title": "ScheduleRecord",
+      "description": "Scheduled workflow trigger configuration",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "workflowId": { "type": "string", "maxLength": 128 },
+        "workflowName": { "type": "string", "maxLength": 120 },
+        "cadence": { "type": "string", "enum": ["once", "daily", "weekly", "monthly", "interval"] },
+        "intervalMinutes": { "type": "number" },
+        "timeOfDay": { "type": "string", "maxLength": 16 },
+        "timezone": { "type": "string", "maxLength": 64 },
+        "active": { "type": "boolean" },
+        "nextRunAt": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "workflowId", "workflowName", "cadence", "timezone", "active", "createdAt", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Security and activity audit trail",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "action": { "type": "string", "maxLength": 80 },
+        "resourceType": { "type": "string", "maxLength": 64 },
+        "summary": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "action", "resourceType", "summary", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user settings and preferences"
+    },
+    "/workflows/{workflowId}": {
+      "schema": { "$ref": "#/entities/Workflow" },
+      "description": "User automation workflows"
+    },
+    "/executions/{executionId}": {
+      "schema": { "$ref": "#/entities/ExecutionLog" },
+      "description": "Workflow execution history records"
+    },
+    "/webhooks/{webhookId}": {
+      "schema": { "$ref": "#/entities/WebhookEndpoint" },
+      "description": "Registered webhook endpoints"
+    },
+    "/apiRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/ApiRequestPreset" },
+      "description": "Saved custom REST API requests"
+    },
+    "/schedules/{scheduleId}": {
+      "schema": { "$ref": "#/entities/ScheduleRecord" },
+      "description": "Workflow scheduler jobs"
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "User activity audit logs"
+    }
+  }
+}
